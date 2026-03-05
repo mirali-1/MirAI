@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MirAI</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="chat-wrapper">
+
+    <div class="chat-header">
+        🤖 MirAI
+
+        <div class="personality-buttons">
+            <button onclick="setMode('friendly')">🤝 Friendly</button>
+            <button onclick="setMode('teacher')">🎓 Teacher</button>
+            <button onclick="setMode('professional')">🧠 Professional</button>
+            <button onclick="setMode('hero')">🦸 Hero</button>
+        </div>
+    </div>
+
+    <div id="chat-box" class="chat-box"></div>
+
+    <div id="typing-indicator" class="typing hidden">
+        MirAI is typing...
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="Type or speak..." onkeydown="handleKey(event)">
+        <button onclick="sendMessage()">Send</button>
+        <button onclick="startListening()">🎤</button>
+    </div>
+
+</div>
+
+<script>
+
+let currentPersonality = "friendly";
+
+function setMode(mode) {
+    currentPersonality = mode;
+    alert("Mode switched to " + mode);
+}
+
+function handleKey(event) {
+    if (event.key === "Enter") {
+        sendMessage();
+    }
+}
+
+async function sendMessage() {
+    let input = document.getElementById("userInput");
+    let message = input.value.trim();
+    if (!message) return;
+
+    addMessage("user", message);
+    input.value = "";
+
+    showTyping(true);
+
+    let res = await fetch(`/chat?message=${encodeURIComponent(message)}&personality=${currentPersonality}`);
+    let data = await res.json();
+
+    showTyping(false);
+    addMessage("ai", data.reply);
+
+    speak(data.reply);
+}
+
+function addMessage(sender, text) {
+    let chatBox = document.getElementById("chat-box");
+
+    let messageDiv = document.createElement("div");
+    messageDiv.classList.add("message");
+    messageDiv.classList.add(sender);
+
+    messageDiv.innerText = text;
+
+    chatBox.appendChild(messageDiv);
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function showTyping(show) {
+    let indicator = document.getElementById("typing-indicator");
+    if (show) {
+        indicator.classList.remove("hidden");
+    } else {
+        indicator.classList.add("hidden");
+    }
+}
+
+function speak(text) {
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.lang = "en-US";
+    speech.rate = 1;
+    window.speechSynthesis.speak(speech);
+}
+
+function startListening() {
+    if (!('webkitSpeechRecognition' in window)) {
+        alert("Use Google Chrome for voice feature.");
+        return;
+    }
+
+    const recognition = new webkitSpeechRecognition();
+    recognition.lang = "en-US";
+
+    recognition.onresult = function(event) {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById("userInput").value = transcript;
+        sendMessage();
+    };
+
+    recognition.start();
+}
+
+</script>
+
+</body>
+</html>
